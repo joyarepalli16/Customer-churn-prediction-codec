@@ -1,0 +1,167 @@
+# ============================
+# Customer Churn Prediction
+# ============================
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    confusion_matrix,
+    classification_report
+)
+
+from xgboost import XGBClassifier
+
+# ----------------------------
+# Load Dataset
+# ----------------------------
+df = pd.read_csv("customer_churn.csv")
+
+# ----------------------------
+# Basic Information
+# ----------------------------
+print("First 5 Rows:")
+print(df.head())
+
+print("\nDataset Information:")
+print(df.info())
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+print("\nDuplicate Rows:", df.duplicated().sum())
+
+# Remove duplicate rows
+df.drop_duplicates(inplace=True)
+
+# Fill missing values (if any)
+for col in df.columns:
+    if df[col].dtype == 'object':
+        df[col].fillna(df[col].mode()[0], inplace=True)
+    else:
+        df[col].fillna(df[col].median(), inplace=True)
+
+# ----------------------------
+# Exploratory Data Analysis
+# ----------------------------
+
+# Churn Distribution
+plt.figure(figsize=(6,4))
+sns.countplot(x='Churn', data=df)
+plt.title("Customer Churn Distribution")
+plt.show()
+
+# Monthly Charges vs Churn
+if 'MonthlyCharges' in df.columns:
+    plt.figure(figsize=(6,4))
+    sns.boxplot(x='Churn', y='MonthlyCharges', data=df)
+    plt.title("Monthly Charges vs Churn")
+    plt.show()
+
+# Contract Type vs Churn
+if 'Contract' in df.columns:
+    plt.figure(figsize=(7,4))
+    sns.countplot(x='Contract', hue='Churn', data=df)
+    plt.title("Contract Type vs Churn")
+    plt.show()
+
+# Tenure vs Churn
+if 'tenure' in df.columns:
+    plt.figure(figsize=(6,4))
+    sns.boxplot(x='Churn', y='tenure', data=df)
+    plt.title("Tenure vs Churn")
+    plt.show()
+
+# ----------------------------
+# Data Preprocessing
+# ----------------------------
+
+# Encode categorical variables
+label_encoder = LabelEncoder()
+
+for col in df.columns:
+    if df[col].dtype == 'object':
+        df[col] = label_encoder.fit_transform(df[col])
+
+# Feature Matrix and Target Variable
+X = df.drop('Churn', axis=1)
+y = df['Churn']
+
+# Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# ----------------------------
+# Logistic Regression
+# ----------------------------
+lr = LogisticRegression(max_iter=1000)
+lr.fit(X_train, y_train)
+
+pred_lr = lr.predict(X_test)
+
+print("\n========== Logistic Regression ==========")
+print("Accuracy :", accuracy_score(y_test, pred_lr))
+print("Precision:", precision_score(y_test, pred_lr))
+print("Recall   :", recall_score(y_test, pred_lr))
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, pred_lr))
+print("\nClassification Report:")
+print(classification_report(y_test, pred_lr))
+
+# ----------------------------
+# Random Forest
+# ----------------------------
+rf = RandomForestClassifier(random_state=42)
+rf.fit(X_train, y_train)
+
+pred_rf = rf.predict(X_test)
+
+print("\n========== Random Forest ==========")
+print("Accuracy :", accuracy_score(y_test, pred_rf))
+print("Precision:", precision_score(y_test, pred_rf))
+print("Recall   :", recall_score(y_test, pred_rf))
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, pred_rf))
+print("\nClassification Report:")
+print(classification_report(y_test, pred_rf))
+
+# ----------------------------
+# XGBoost
+# ----------------------------
+xgb = XGBClassifier(use_label_encoder=False, eval_metric='logloss')
+xgb.fit(X_train, y_train)
+
+pred_xgb = xgb.predict(X_test)
+
+print("\n========== XGBoost ==========")
+print("Accuracy :", accuracy_score(y_test, pred_xgb))
+print("Precision:", precision_score(y_test, pred_xgb))
+print("Recall   :", recall_score(y_test, pred_xgb))
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, pred_xgb))
+print("\nClassification Report:")
+print(classification_report(y_test, pred_xgb))
+
+# ----------------------------
+# Correlation Heatmap
+# ----------------------------
+plt.figure(figsize=(12,8))
+sns.heatmap(df.corr(), cmap='coolwarm')
+plt.title("Correlation Heatmap")
+plt.show()
+
+print("\nProject Completed Successfully!")
